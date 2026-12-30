@@ -1,0 +1,137 @@
+:root {
+  color-scheme: light dark;
+  --bg: #fcfcfa;
+  --text: #22221f;
+  --muted: #66665f;
+  --line: #deded6;
+  --code: #f0f0ea;
+  --link: #9b2335;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171716;
+    --text: #e6e6e0;
+    --muted: #a0a097;
+    --line: #353532;
+    --code: #242422;
+    --link: #f29aa5;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 5rem;
+  background: var(--bg);
+  color: var(--text);
+  font: 1.125rem/1.65 Charter, "Bitstream Charter", Cambria, Georgia, serif;
+  overflow-wrap: break-word;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 0.15em;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: 2rem;
+}
+
+h2 {
+  margin-top: 2.5rem;
+  font-size: 1.4rem;
+}
+
+nav {
+  margin-bottom: 3rem;
+}
+
+time,
+.intro {
+  color: var(--muted);
+}
+
+time {
+  font-size: 1rem;
+}
+
+article time {
+  display: block;
+  margin-bottom: 2rem;
+}
+
+.posts {
+  margin: 3rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.posts li {
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.posts a {
+  display: block;
+  font-size: 1.25rem;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+code,
+pre {
+  background: var(--code);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+code {
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+}
+
+pre {
+  padding: 1rem;
+  overflow-x: auto;
+  border-radius: 6px;
+}
+
+pre code {
+  padding: 0;
+  font-size: 1em;
+}
+
+blockquote {
+  margin: 1.5rem 0;
+  padding-left: 1.25rem;
+  border-left: 3px solid var(--line);
+  color: var(--muted);
+}
+
+table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--line);
+}

@@ -1,0 +1,134 @@
+namespace blog
+
+@derive(Eq, Show)
+pub struct BadPost { file: str, reason: str }
+
+pub struct Post { id: str, title: str, body: str }
+
+const MONTHS: [str; 12] = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+]
+
+fn number(text: str) -> u64 {
+    for b in std.bytes.of_str(text) {
+        if !std.text.is_ascii_digit(b) { return 0 }
+    }
+    std.num.parse_u64(text) ?? 0
+}
+
+fn is_valid_id(id: str) -> bool {
+    if id.len() < 12 { return false }
+    for b in std.bytes.of_str(id) {
+        if !(std.text.is_ascii_digit(b) || (b >= 'a' && b <= 'z') || b == '-') { return false }
+    }
+    let month = number(id[5..7])
+    let day = number(id[8..10])
+    number(id[0..4]) > 0 && id.byte(4) == '-' && id.byte(7) == '-' && id.byte(10) == '-'
+        && month >= 1 && month <= 12 && day >= 1 && day <= 31
+}
+
+pub fn long_date(id: str) -> str {
+    "${MONTHS[number(id[5..7]) - 1]} ${number(id[8..10])}, ${id[0..4]}"
+}
+
+pub fn parse_post(file: str, text: str) -> Post fails { BadPost } {
+    let id = file[0..file.len() - 3]
+    if !is_valid_id(id) {
+        fail BadPost { file: file.clone(), reason: "name it like 2026-12-30-my-post.md, in lowercase" }
+    }
+    let end = text.find("\n") ?? text.len()
+    let title = if text.starts_with("# ") { text[2..end].trim() } else { "" }
+    if title.is_empty() {
+        fail BadPost { file: file.clone(), reason: "the first line must be a title, like: # My post" }
+    }
+    Post { id: id.clone(), title, body: md.to_html_with(text[end..], md.Options.gfm()) }
+}
+
+fn page(title: str, root: str, content: str) -> str {
+    let safe = html.escape_text(title)
+    """
+    <!doctype html>
+    <html lang="en">
+    <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>$safe</title>
+    <link rel="stylesheet" href="${root}style.css">
+    </head>
+    <body>
+    $content
+    </body>
+    </html>
+
+    """
+}
+
+fn date_tag(id: str) -> str {
+    "<time datetime=\"${id[0..10]}\">${long_date(id)}</time>"
+}
+
+pub fn post_page(post: Post) -> str {
+    let content = """
+        <nav><a href="../">Bea's blog</a></nav>
+        <main>
+        <article>
+        <h1>${html.escape_text(post.title)}</h1>
+        ${date_tag(post.id)}
+        ${post.body}
+        </article>
+        </main>
+        """
+    page("${post.title} · Bea's blog", "../", content)
+}
+
+pub fn home_page(posts: [Post]) -> str {
+    let items = ""
+    for post in posts {
+        items.push("<li><a href=\"posts/${post.id}.html\">${html.escape_text(post.title)}</a>${date_tag(post.id)}</li>\n")
+    }
+    let content = """
+        <main>
+        <h1>Bea's blog</h1>
+        <p class="intro">A collection of thoughts and projects.</p>
+        <ul class="posts">
+        $items</ul>
+        </main>
+        """
+    page("Bea's blog", "", content)
+}
+
+/// Builds the site into `dist` and returns the number of posts.
+pub fn build() -> u64 needs { std.sys.Fs } fails { BadPost, std.sys.IoError, std.Malformed } {
+    let posts: Vec<Post> = []
+    for entry in std.sys.Fs.list("posts")? {
+        if entry.name.ends_with(".md") {
+            posts.push(parse_post(entry.name, std.sys.Fs.read_text("posts/${entry.name}")?)?)
+        }
+    }
+    posts.sort_by { a, b => b.id.cmp(a.id) }
+
+    std.sys.Fs.make_dir_all("dist/posts")?
+    std.sys.write_text("dist/style.css", std.sys.Fs.read_text("style.css")?)?
+    std.sys.write_text("dist/index.html", home_page(posts))?
+    for post in posts {
+        std.sys.write_text("dist/posts/${post.id}.html", post_page(post))?
+    }
+    posts.len()
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host } {
+        try {
+            let count = build()?
+            std.sys.Stdio.write_out("Built $count post(s) into dist/\n")?
+            0
+        } catch {
+            BadPost { file, reason } => {
+                std.sys.Stdio.eprintln("posts/$file: $reason")
+                1
+            }
+            _ => ?
+        }
+    }
+}

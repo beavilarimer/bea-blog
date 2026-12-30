@@ -1,0 +1,58 @@
+namespace blog
+
+fn reason(file: str, text: str) -> str {
+    try { let _ = parse_post(file, text)?; "accepted" } catch { BadPost { reason, .. } => reason.clone() }
+}
+
+test "builds the home page newest first, with relative links" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("posts")?
+        std.sys.write_text("style.css", "body {}")?
+        std.sys.write_text("posts/2026-01-02-old.md", "# Old\n\nFirst.")?
+        std.sys.write_text("posts/2026-12-30-new.md", "# New\n\nSecond.")?
+        std.sys.write_text("posts/notes.txt", "ignored")?
+        assert build()? == 2
+
+        let home = std.sys.Fs.read_text("dist/index.html")?
+        assert home.find("posts/2026-12-30-new.html")? < home.find("posts/2026-01-02-old.html")?
+        assert home.contains("href=\"style.css\"")
+        assert !home.contains("href=\"/")
+
+        let post = std.sys.Fs.read_text("dist/posts/2026-01-02-old.html")?
+        assert post.contains("href=\"../style.css\"")
+        assert post.contains("href=\"../\"")
+        assert post.contains("<p>First.</p>")
+        assert std.sys.Fs.read_text("dist/style.css")? == "body {}"
+    }
+}
+
+test "escapes titles everywhere and raw HTML in posts" {
+    let post = parse_post("2026-12-30-tags.md", "# A <b> & C\n\n<script>alert(1)</script>")?
+    let page = post_page(post)
+    assert page.contains("<title>A &lt;b&gt; &amp; C")
+    assert page.contains("<h1>A &lt;b&gt; &amp; C</h1>")
+    assert !page.contains("<script>")
+    assert home_page([move post]).contains("A &lt;b&gt; &amp; C")
+}
+
+test "title is not repeated in the body, including with Windows line endings" {
+    let post = parse_post("2026-12-30-win.md", "# Hi\r\n\r\nText")?
+    assert post.title == "Hi"
+    assert !post.body.contains("Hi")
+}
+
+test "writes dates in words" {
+    assert long_date("2026-02-03-x") == "February 3, 2026"
+}
+
+test "explains bad file names" {
+    for file in ["hello.md", ".md", "2026-13-01-x.md", "2026-12-32-x.md", "2026-12-30.md", "2026-12-30-My Post.md", "2026-12-30-é.md"] {
+        assert reason(file, "# Hi").starts_with("name it like")
+    }
+}
+
+test "explains missing titles" {
+    for text in ["", "Hello", "# ", "## Small"] {
+        assert reason("2026-12-30-x.md", text).starts_with("the first line must be a title")
+    }
+}
