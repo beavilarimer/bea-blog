@@ -8,6 +8,7 @@ test "builds the home page newest first, with relative links" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all("posts")?
         std.sys.write_text("style.css", "body {}")?
+        std.sys.write_text("theme.js", "// theme")?
         std.sys.write_text("posts/2026-01-02-old.md", "# Old\n\nFirst.")?
         std.sys.write_text("posts/2026-12-30-new.md", "# New\n\nSecond.")?
         std.sys.write_text("posts/notes.txt", "ignored")?
@@ -16,13 +17,16 @@ test "builds the home page newest first, with relative links" {
         let home = std.sys.Fs.read_text("dist/index.html")?
         assert home.find("posts/2026-12-30-new.html")? < home.find("posts/2026-01-02-old.html")?
         assert home.contains("href=\"style.css\"")
+        assert home.contains("src=\"theme.js\"")
         assert !home.contains("href=\"/")
 
         let post = std.sys.Fs.read_text("dist/posts/2026-01-02-old.html")?
         assert post.contains("href=\"../style.css\"")
+        assert post.contains("src=\"../theme.js\"")
         assert post.contains("href=\"../\"")
         assert post.contains("<p>First.</p>")
         assert std.sys.Fs.read_text("dist/style.css")? == "body {}"
+        assert std.sys.Fs.read_text("dist/theme.js")? == "// theme"
     }
 }
 
@@ -55,4 +59,21 @@ test "explains missing titles" {
     for text in ["", "Hello", "# ", "## Small"] {
         assert reason("2026-12-30-x.md", text).starts_with("the first line must be a title")
     }
+}
+
+test "estimates reading time at 200 words a minute, rounding up" {
+    assert reading_time("") == "1 min read"
+    assert reading_time("word ".repeat(200)) == "1 min read"
+    assert reading_time("word ".repeat(201)) == "2 min read"
+    assert reading_time("word ".repeat(600)) == "3 min read"
+}
+
+test "counts words across line breaks and extra spaces" {
+    assert reading_time("one\n\ntwo  ".repeat(300)) == "3 min read"
+    assert reading_time("word    ".repeat(200)) == "1 min read"
+}
+
+test "shows the reading time on the post page" {
+    let post = parse_post("2026-12-30-x.md", "# Hi\n\nShort post.")?
+    assert post_page(post).contains("· 1 min read</p>")
 }

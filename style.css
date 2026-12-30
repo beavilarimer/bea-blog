@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg: #fcfcfa;
   --text: #22221f;
   --muted: #66665f;
@@ -8,15 +8,14 @@
   --link: #9b2335;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #171716;
-    --text: #e6e6e0;
-    --muted: #a0a097;
-    --line: #353532;
-    --code: #242422;
-    --link: #f29aa5;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #171716;
+  --text: #e6e6e0;
+  --muted: #a0a097;
+  --line: #353532;
+  --code: #242422;
+  --link: #f29aa5;
 }
 
 * {
@@ -55,6 +54,61 @@ h2 {
   font-size: 1.4rem;
 }
 
+.theme {
+  position: relative;
+  float: right;
+  width: 3.5rem;
+  height: 1.875rem;
+  margin-left: 1rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--code);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.theme::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: transform 0.2s ease;
+}
+
+[data-theme="dark"] .theme::before {
+  background: #4a4a46;
+  transform: translateX(1.625rem);
+}
+
+.theme svg {
+  position: absolute;
+  top: calc(2px + 0.25rem);
+  left: calc(2px + 0.25rem);
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.theme svg + svg {
+  transform: translateX(1.625rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme::before {
+    transition: none;
+  }
+}
+
 nav {
   margin-bottom: 3rem;
 }
@@ -68,9 +122,10 @@ time {
   font-size: 1rem;
 }
 
-article time {
-  display: block;
-  margin-bottom: 2rem;
+.meta {
+  margin: 0 0 2rem;
+  color: var(--muted);
+  font-size: 1rem;
 }
 
 .posts {
